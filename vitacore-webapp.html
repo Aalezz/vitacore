@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="theme-color" content="#060D08"/>
+<title>VitaCore — AI Wellness Hub</title>
+<link rel="manifest" href="#"/>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;1,9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:#060D08; --surface:#0D1A10; --card:#112015; --border:#1A3020;
+  --accent:#3DFF7A; --accent2:#2ECC5F; --accentDim:#0D2818;
+  --text:#E6F5EB; --muted:#5A7A62; --purple:#9B6DFF; --blue:#4DAFFF; --warm:#FFB347; --danger:#FF5A5A;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif;display:flex;flex-direction:column;max-width:430px;margin:0 auto;position:relative;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+select option{background:var(--surface);color:var(--text);}
+input[type=time]{color-scheme:dark;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.fade-in{animation:fadeIn 0.35s ease both;}
+
+/* ── ONBOARDING ─────────────────────────── */
+#onboarding{
+  position:fixed;inset:0;z-index:200;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:32px 24px;overflow-y:auto;
+}
+.ob-progress{display:flex;gap:6px;width:100%;max-width:360px;margin-bottom:36px;}
+.ob-dot{flex:1;height:3px;border-radius:99px;background:var(--border);transition:background 0.4s;}
+.ob-dot.active{background:var(--accent);}
+.ob-content{width:100%;max-width:360px;}
+.ob-title{font-family:'Fraunces',serif;font-size:30px;font-weight:800;color:var(--text);margin-bottom:10px;line-height:1.15;letter-spacing:-0.5px;}
+.ob-sub{font-size:15px;color:var(--muted);margin-bottom:28px;line-height:1.65;font-weight:400;}
+.ob-input{width:100%;background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:15px 16px;color:var(--text);font-size:16px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;transition:border-color 0.2s;margin-bottom:20px;}
+.ob-input:focus{border-color:var(--accent);}
+.ob-option{width:100%;background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:15px 18px;color:var(--text);font-size:15px;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:left;transition:all 0.2s;margin-bottom:8px;display:flex;align-items:center;gap:12px;font-weight:500;}
+.ob-option:hover,.ob-option.selected{background:var(--accentDim);border-color:var(--accent);color:var(--accent);font-weight:700;}
+.ob-btn{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:14px;padding:17px;color:var(--bg);font-weight:800;font-size:16px;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;letter-spacing:0.3px;transition:all 0.2s;margin-top:8px;}
+.ob-btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+
+/* ── APP SHELL ──────────────────────────── */
+#app{display:none;flex-direction:column;height:100%;}
+#app.show{display:flex;}
+
+/* Header */
+#header{
+  padding:14px 16px 10px;background:var(--bg);
+  border-bottom:1px solid var(--border);flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:50;
+}
+.header-logo{display:flex;align-items:center;gap:8px;}
+.logo-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:15px;}
+.logo-name{font-family:'Fraunces',serif;font-size:17px;font-weight:800;letter-spacing:-0.4px;}
+.logo-tab{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;font-weight:600;}
+.header-right{display:flex;align-items:center;gap:8px;}
+.pill{background:var(--accentDim);color:var(--accent);border:1px solid rgba(61,255,122,0.2);border-radius:99px;padding:3px 10px;font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;}
+.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:2px solid;}
+
+/* Tab bar */
+#tabbar{
+  display:flex;gap:4px;padding:8px 12px;overflow-x:auto;
+  border-bottom:1px solid var(--border);flex-shrink:0;scrollbar-width:none;
+}
+#tabbar::-webkit-scrollbar{display:none;}
+.tab-btn{
+  background:transparent;border:1px solid var(--border);border-radius:99px;
+  padding:6px 12px;color:var(--muted);font-size:11.5px;font-weight:500;
+  cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px;letter-spacing:0.1px;
+  transition:all 0.2s;font-family:'Plus Jakarta Sans',sans-serif;flex-shrink:0;
+}
+.tab-btn.active{background:var(--accentDim);border-color:rgba(61,255,122,0.35);color:var(--accent);font-weight:700;}
+
+/* Content */
+#content{flex:1;overflow-y:auto;padding:16px;}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:12px;}
+.card-title{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px;font-weight:600;}
+
+/* Buttons */
+.btn-accent{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:12px;padding:12px;color:var(--bg);font-weight:800;font-size:14px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;width:100%;transition:all 0.2s;letter-spacing:0.3px;}
+.btn-accent:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+.btn-surface{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px 14px;color:var(--muted);font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all 0.2s;}
+.btn-surface:hover{border-color:var(--accent);color:var(--accent);}
+.sel{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;width:100%;}
+
+/* Rings */
+.ring-row{display:flex;gap:12px;justify-content:space-around;}
+.ring-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.ring-label{font-family:'Fraunces',serif;font-size:13px;font-weight:800;color:var(--text);letter-spacing:-0.3px;}
+.ring-sub{font-size:10px;color:var(--muted);}
+
+/* Chat */
+#chat-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 0;max-height:320px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.msg{display:flex;gap:8px;align-items:flex-start;}
+.msg.user{flex-direction:row-reverse;}
+.msg-bubble{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 13px;font-size:13.5px;line-height:1.5;color:var(--text);max-width:78%;}
+.msg-bubble.user{background:var(--accentDim);border-color:rgba(61,255,122,0.25);border-radius:14px 3px 14px 14px;}
+.msg-bubble.bot{border-radius:3px 14px 14px 14px;}
+.msg-bot-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.typing-dots{display:flex;gap:4px;padding:2px 0;}
+.typing-dots span{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:bounce 1.2s infinite;}
+.typing-dots span:nth-child(2){animation-delay:0.2s;}
+.typing-dots span:nth-child(3){animation-delay:0.4s;}
+.chat-input-row{display:flex;gap:8px;margin-top:10px;}
+.chat-input-wrap{flex:1;display:flex;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;align-items:center;}
+.chat-input{flex:1;background:transparent;border:none;outline:none;padding:10px 13px;color:var(--text);font-size:13.5px;font-family:'Plus Jakarta Sans',sans-serif;}
+.voice-btn{background:none;border:none;cursor:pointer;padding:0 10px;font-size:17px;color:var(--muted);}
+.send-btn{background:var(--accent);border:none;border-radius:12px;width:42px;cursor:pointer;color:var(--bg);font-size:18px;flex-shrink:0;font-weight:900;transition:all 0.2s;}
+.send-btn:disabled{background:var(--border);color:var(--muted);}
+.quick-prompts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+
+/* Mood */
+.mood-grid{display:flex;gap:8px;flex-wrap:wrap;}
+.mood-btn{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all 0.2s;min-width:70px;}
+.mood-btn.selected{border-color:var(--accent);background:var(--accentDim);}
+.mood-emoji{font-size:22px;}
+.mood-name{font-size:10px;color:var(--muted);font-weight:600;}
+.mood-btn.selected .mood-name{color:var(--accent);}
+
+/* Sleep bars */
+.sleep-bars{display:flex;gap:6px;align-items:flex-end;height:60px;justify-content:center;}
+.sleep-bar-wrap{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.sleep-bar{width:22px;border-radius:4px 4px 0 0;transition:height 0.8s ease;}
+.sleep-bar-label{font-size:9px;color:var(--muted);}
+
+/* Progress sparkline */
+.metric-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;}
+.metric-val{font-family:'Fraunces',serif;font-size:24px;font-weight:800;line-height:1;letter-spacing:-0.5px;}
+.metric-change{font-size:12px;margin-top:2px;}
+
+/* Challenge bar */
+.challenge-bar{height:5px;background:var(--border);border-radius:99px;overflow:hidden;margin-top:6px;}
+.challenge-fill{height:100%;border-radius:99px;transition:width 1s ease;}
+
+/* Achievement badge */
+.achievement{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);}
+.achievement.earned{background:var(--accentDim);border-color:rgba(61,255,122,0.25);color:var(--accent);}
+
+/* Insight box */
+.insight-box{border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.6;color:var(--text);margin-top:10px;}
+
+/* Star rating */
+.stars{display:flex;gap:6px;}
+.star{flex:1;background:var(--surface);border:2px solid var(--border);border-radius:8px;padding:8px 0;color:var(--muted);font-weight:700;cursor:pointer;font-size:13px;transition:all 0.2s;text-align:center;}
+.star.active{background:rgba(77,175,255,0.15);border-color:var(--blue);color:var(--blue);}
+
+/* bottom padding so nothing hides behind bottom nav */
+.pad-bottom{padding-bottom:20px;}
+</style>
+</head>
+<body>
+
+<!-- ── ONBOARDING ───────────────────────────────────────── -->
+<div id="onboarding">
+  <div class="ob-progress" id="ob-progress"></div>
+  <div class="ob-content" id="ob-content"></div>
+</div>
+
+<!-- ── APP ────────────────────────────────────────────────── -->
+<div id="app">
+  <div id="header">
+    <div class="header-logo">
+      <div class="logo-icon">🌿</div>
+      <div>
+        <div class="logo-name">VitaCore</div>
+        <div class="logo-tab" id="tab-label">Dashboard</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="pill">PRO</div>
+      <div class="avatar" id="user-avatar"></div>
+    </div>
+  </div>
+  <div id="tabbar"></div>
+  <div id="content"></div>
+</div>
+
+<script>
+// ── State ────────────────────────────────────────────────
+const S = {
+  user: {},
+  tab: 'home',
+  chat: [],
+  moods: [
+    {emoji:'😊',label:'Happy',note:'Great morning run!',time:'Yesterday'},
+    {emoji:'😌',label:'Calm',note:'Meditated 10min',time:'2 days ago'},
+  ],
+  sleepLog: [
+    {d:'Mon',h:7.0,q:3},{d:'Tue',h:6.5,q:3},{d:'Wed',h:8.0,q:5},
+    {d:'Thu',h:6.0,q:2},{d:'Fri',h:7.5,q:4},{d:'Sat',h:8.5,q:5},{d:'Sun',h:7.2,q:4},
+  ],
+  selectedMood: null,
+  sleepQuality: 4,
+};
+
+const TABS = [
+  {id:'home',icon:'🏠',label:'Home'},
+  {id:'workout',icon:'💪',label:'Workout'},
+  {id:'meals',icon:'🥗',label:'Meals'},
+  {id:'mood',icon:'😊',label:'Mood'},
+  {id:'sleep',icon:'😴',label:'Sleep'},
+  {id:'progress',icon:'📈',label:'Progress'},
+  {id:'community',icon:'👥',label:'Community'},
+  {id:'coach',icon:'🤖',label:'AI Coach'},
+];
+
+const TAB_LABELS = {home:'Dashboard',workout:'AI Workout',meals:'Meal Planner',mood:'Mood Tracker',sleep:'Sleep Tracker',progress:'My Progress',community:'Community',coach:'Vita AI Coach'};
+
+// ── API call ─────────────────────────────────────────────
+async function callClaude(system, userMsg, maxTokens=1000) {
+  const msgs = typeof userMsg === 'string' ? [{role:'user',content:userMsg}] : userMsg;
+  const r = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:maxTokens,system,messages:msgs})
+  });
+  const d = await r.json();
+  return d.content?.[0]?.text || '';
+}
+
+// ── Helpers ───────────────────────────────────────────────
+const el = id => document.getElementById(id);
+const colors = ['#3DFF7A','#9B6DFF','#4DAFFF','#FFB347','#FF5A5A'];
+const userColor = () => colors[(S.user.name||'U').charCodeAt(0) % colors.length];
+
+function ring(val, max, size, color, label, sub) {
+  const r=(size-10)/2, circ=2*Math.PI*r, dash=(val/max)*circ;
+  return `<div class="ring-wrap">
+    <svg width="${size}" height="${size}" style="transform:rotate(-90deg)">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}22" stroke-width="8"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="8"
+        stroke-dasharray="${dash} ${circ}" stroke-linecap="round" style="transition:stroke-dasharray 1s ease"/>
+    </svg>
+    <div class="ring-label">${label}</div>
+    <div class="ring-sub">${sub}</div>
+  </div>`;
+}
+
+function sparkline(data, color, h=38) {
+  const w=110, min=Math.min(...data), max=Math.max(...data);
+  const pts=data.map((v,i)=>{
+    const x=(i/(data.length-1))*w;
+    const y=h-((v-min)/(max-min||1))*(h-4)-2;
+    return `${x},${y}`;
+  }).join(' ');
+  const cid='g'+color.replace('#','');
+  return `<svg width="${w}" height="${h}" overflow="visible">
+    <defs><linearGradient id="${cid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${color}" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+    </linearGradient></defs>
+    <polyline points="0,${h} ${pts} ${w},${h}" fill="url(#${cid})" stroke="none"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+// ── ONBOARDING ────────────────────────────────────────────
+const OB_STEPS = [
+  {type:'welcome', title:'Welcome to VitaCore 🌿', sub:'The wellness app that thinks with you. AI-personalized, all-in-one, built around your life.'},
+  {type:'input', title:"First, what's your name?", sub:'We\'ll build everything around you personally.', field:'name', placeholder:'Your name', inputType:'text'},
+  {type:'multi', title:'A bit about your body', sub:'This helps Vita, your AI coach, calibrate your plan from day one.', fields:[
+    {label:'Age',field:'age',type:'number',placeholder:'e.g. 28'},
+    {label:'Weight (lbs)',field:'weight',type:'number',placeholder:'e.g. 170'},
+    {label:'Height (in)',field:'height',type:'number',placeholder:'e.g. 68'},
+  ]},
+  {type:'options', title:'What\'s your main goal?', sub:'Your entire program is built around this. You can always change it later.', field:'goal',
+    options:['🔥 Lose Weight','💪 Build Muscle','🏃 Improve Endurance','🧘 Reduce Stress','⚡ Stay Active']},
+  {type:'options', title:'Where are you right now?', sub:'No judgment — we meet you exactly where you are.', field:'level',
+    options:['🌱 Beginner','📈 Intermediate','🏆 Advanced','⚡ Athlete']},
+];
+let obStep=0;
+
+function renderOnboarding() {
+  const prog = el('ob-progress');
+  prog.innerHTML = OB_STEPS.map((_,i)=>`<div class="ob-dot${i<=obStep?' active':''}"></div>`).join('');
+  const step = OB_STEPS[obStep];
+  let html = `<div class="fade-in">
+    <div style="font-family:'Fraunces',serif;font-size:30px;font-weight:800;color:var(--text);margin-bottom:10px;line-height:1.15;letter-spacing:-0.5px;">${step.title}</div>
+    <div style="font-size:15px;color:var(--muted);margin-bottom:28px;line-height:1.65;font-weight:400;">${step.sub}</div>`;
+
+  if (step.type==='welcome') {
+    html += `<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:28px;">
+      ${[['🤖','AI Personal Coach','Personalized workouts, meals & 24/7 coaching'],['🌿','All-in-One Hub','Sleep, mood, progress tracking & community'],['🏆','Challenges & Streaks','Gamified wellness that keeps you coming back']].map(([i,t,s])=>`
+        <div style="display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 14px;transition:all 0.2s;">
+          <span style="font-size:24px;flex-shrink:0;">${i}</span>
+          <div>
+            <div style="font-weight:700;color:var(--text);font-size:14px;margin-bottom:2px;">${t}</div>
+            <div style="font-size:12.5px;color:var(--muted);line-height:1.4;">${s}</div>
+          </div>
+        </div>`).join('')}
+    </div>`;
+  }
+  if (step.type==='input') {
+    html += `<input class="ob-input" id="ob-inp" type="${step.inputType}" placeholder="${step.placeholder}" value="${S.user[step.field]||''}" oninput="S.user['${step.field}']=this.value;updateObBtn()"/>`;
+  }
+  if (step.type==='multi') {
+    html += `<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
+      ${step.fields.map(f=>`<div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">${f.label}</div>
+        <input class="ob-input" style="margin-bottom:0" type="${f.type}" placeholder="${f.placeholder}" value="${S.user[f.field]||''}" oninput="S.user['${f.field}']=this.value;updateObBtn()"/>
+      </div>`).join('')}
+    </div>`;
+  }
+  if (step.type==='options') {
+    html += `<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;">
+      ${step.options.map(opt=>`<button class="ob-option${S.user[step.field]===opt?' selected':''}" onclick="S.user['${step.field}']='${opt}';renderOnboarding();">${opt}</button>`).join('')}
+    </div>`;
+  }
+
+  const isLast = obStep===OB_STEPS.length-1;
+  const disabled = (step.type==='input' && !S.user[step.field]) || (step.type==='multi' && (!S.user.age||!S.user.weight||!S.user.height));
+  html += `<button class="ob-btn" id="ob-btn" ${disabled?'disabled':''} onclick="obNext()">${isLast?'Launch My Wellness Journey 🚀':'Continue →'}</button></div>`;
+  el('ob-content').innerHTML = html;
+}
+
+function updateObBtn() {
+  const btn=el('ob-btn');
+  if(!btn)return;
+  const step=OB_STEPS[obStep];
+  if(step.type==='input') btn.disabled=!S.user[step.field];
+  if(step.type==='multi') btn.disabled=!S.user.age||!S.user.weight||!S.user.height;
+}
+
+function obNext() {
+  if(obStep<OB_STEPS.length-1){obStep++;renderOnboarding();}
+  else{
+    el('onboarding').style.display='none';
+    el('app').classList.add('show');
+    initApp();
+  }
+}
+renderOnboarding();
+
+// ── APP INIT ──────────────────────────────────────────────
+function initApp() {
+  // Avatar
+  const av = el('user-avatar');
+  const c = userColor();
+  av.style.background=`${c}22`;
+  av.style.borderColor=`${c}88`;
+  av.style.color=c;
+  av.textContent=(S.user.name||'U')[0].toUpperCase();
+
+  // Tab bar
+  const tb=el('tabbar');
+  tb.innerHTML=TABS.map(t=>`<button class="tab-btn${t.id===S.tab?' active':''}" onclick="setTab('${t.id}')"><span>${t.icon}</span>${t.label}</button>`).join('');
+
+  // Add default chat
+  S.chat=[{role:'assistant',content:`Hey ${S.user.name||'there'}! 👋 I'm Vita, your AI wellness coach. I can help with workouts, nutrition, sleep, mental health — anything wellness. What's on your mind today?`}];
+
+  renderTab();
+}
+
+function setTab(id) {
+  S.tab=id;
+  el('tab-label').textContent=TAB_LABELS[id];
+  document.querySelectorAll('.tab-btn').forEach(b=>{
+    b.classList.toggle('active',b.getAttribute('onclick')===`setTab('${id}')`);
+  });
+  renderTab();
+}
+
+function renderTab() {
+  const c=el('content');
+  c.innerHTML='';
+  c.className='';
+  const t=S.tab;
+  if(t==='home') renderHome();
+  else if(t==='workout') renderWorkout();
+  else if(t==='meals') renderMeals();
+  else if(t==='mood') renderMood();
+  else if(t==='sleep') renderSleep();
+  else if(t==='progress') renderProgress();
+  else if(t==='community') renderCommunity();
+  else if(t==='coach') renderCoach();
+}
+
+// ── HOME ─────────────────────────────────────────────────
+function renderHome() {
+  const name=S.user.name||'Friend';
+  const hour=new Date().getHours();
+  const greet=hour<12?'Morning':hour<17?'Afternoon':'Evening';
+  const today=new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  el('content').innerHTML=`<div class="fade-in pad-bottom">
+    <div class="card" style="background:linear-gradient(135deg,var(--accentDim),var(--card));border-color:rgba(61,255,122,0.2);">
+      <div style="font-size:11px;color:var(--muted);">${today}</div>
+      <div style="font-family:'Fraunces',serif;font-size:22px;font-weight:800;color:var(--text);margin:4px 0;line-height:1.2;letter-spacing:-0.3px;">Good ${greet}, ${name}! 👋</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.5;">You're on a <span style="color:var(--accent);font-weight:700;">7-day streak</span> — keep it up! 🔥</div>
+    </div>
+    <div class="card">
+      <div class="ring-row">
+        ${ring(8420,10000,80,'#3DFF7A','8,420','Steps')}
+        ${ring(1640,2000,80,'#4DAFFF','1,640','Calories')}
+        ${ring(47,60,80,'#9B6DFF','47 min','Active')}
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+      ${[['💪','Next Workout','Upper Body','In 2 hours','#3DFF7A'],['🥗','Next Meal','Lunch','Grilled Chicken','#4DAFFF'],['😴','Last Sleep','7.5 hrs','Quality: 4/5','#9B6DFF'],['😊','Mood','Energized','Keep it up!','#FFB347']].map(([icon,label,val,sub,c])=>`
+        <div class="card" style="margin-bottom:0;">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+            <span style="font-size:18px;">${icon}</span>
+            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;">${label}</div>
+          </div>
+          <div style="font-size:15px;font-weight:800;color:${c};">${val}</div>
+          <div style="font-size:11px;color:var(--muted);">${sub}</div>
+        </div>`).join('')}
+    </div>
+    <div class="card" style="background:linear-gradient(135deg,rgba(155,109,255,0.08),var(--card));border-color:rgba(155,109,255,0.2);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <span style="font-size:20px;">🤖</span>
+        <div style="font-size:13px;font-weight:700;">Vita AI Coach</div>
+        <div style="margin-left:auto;font-size:10px;background:rgba(155,109,255,0.15);color:#9B6DFF;border-radius:99px;padding:2px 8px;font-weight:700;">LIVE</div>
+      </div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:10px;">"Great progress this week! Your sleep has improved by 18%. Try a 20-min evening walk to boost your streak."</div>
+      <button class="btn-surface" onclick="setTab('coach')" style="width:100%;text-align:center;">Chat with Vita →</button>
+    </div>
+  </div>`;
+}
+
+// ── WORKOUT ───────────────────────────────────────────────
+function renderWorkout() {
+  el('content').innerHTML=`<div class="fade-in pad-bottom">
+    <div class="card">
+      <div class="card-title">Customize Your Workout</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        ${[['Level','wLevel',['Beginner','Intermediate','Advanced']],['Goal','wGoal',['Build Muscle','Lose Weight','Endurance','Flexibility']],['Time (min)','wTime',['15','30','45','60']],['Equipment','wEquip',['Bodyweight','Dumbbells','Full Gym','Resistance Bands']]].map(([l,id,opts])=>`
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">${l}</div>
+            <select class="sel" id="${id}">
+              ${opts.map(o=>`<option>${o}</option>`).join('')}
+            </select>
+          </div>`).join('')}
+      </div>
+      <button class="btn-accent" id="gen-workout-btn" onclick="generateWorkout()">⚡ Generate AI Workout</button>
+    </div>
+    <div id="workout-result"></div>
+  </div>`;
+}
+
+async function generateWorkout() {
+  const btn=el('gen-workout-btn');
+  btn.disabled=true; btn.textContent='⚡ Generating...';
+  const level=el('wLevel').value, goal=el('wGoal').value, time=el('wTime').value, equip=el('wEquip').value;
+  try {
+    const text=await callClaude('You are a certified personal trainer. Return ONLY valid JSON, no markdown.',
+      `Create a ${time}-min ${level} workout for goal: ${goal}, equipment: ${equip}. JSON: {title,warmup:[{name,duration}],exercises:[{name,sets,reps,rest,tip}],cooldown:[{name,duration}],totalCalories}`);
+    const p=JSON.parse(text.replace(/```json|```/g,'').trim());
+    el('workout-result').innerHTML=`<div class="card fade-in">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div style="font-weight:800;font-size:16px;">${p.title}</div>
+        <span style="background:rgba(255,179,71,0.15);color:#FFB347;border:1px solid rgba(255,179,71,0.3);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;">~${p.totalCalories} kcal</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Warm-up</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        ${p.warmup.map(w=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--muted);">🔥 ${w.name} — ${w.duration}</div>`).join('')}
+      </div>
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Exercises</div>
+      ${p.exercises.map((ex,i)=>`
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <div style="font-weight:700;">${i+1}. ${ex.name}</div>
+            <div style="font-size:12px;color:var(--accent);">${ex.sets} × ${ex.reps}</div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);">Rest: ${ex.rest} &nbsp;•&nbsp; 💡 ${ex.tip}</div>
+        </div>`).join('')}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+        ${p.cooldown.map(c=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--muted);">🧘 ${c.name} — ${c.duration}</div>`).join('')}
+      </div>
+    </div>`;
+  } catch {
+    el('workout-result').innerHTML=`<div class="card" style="color:var(--muted);font-size:13px;">Couldn't connect. Please try again.</div>`;
+  }
+  btn.disabled=false; btn.textContent='⚡ Generate AI Workout';
+}
+
+// ── MEALS ─────────────────────────────────────────────────
+function renderMeals() {
+  el('content').innerHTML=`<div class="fade-in pad-bottom">
+    <div class="card">
+      <div class="card-title">Meal Plan Preferences</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+        ${[['Diet','mDiet',['Balanced','Keto','Vegan','Mediterranean','High Protein']],['Calories','mCals',['1500','1800','2000','2500','3000']],['Goal','mGoal',['Lose Weight','Maintain','Gain Muscle','Bulk']]].map(([l,id,opts])=>`
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">${l}</div>
+            <select class="sel" id="${id}" style="font-size:12px;">${opts.map(o=>`<option>${o}</option>`).join('')}</select>
+          </div>`).join('')}
+      </div>
+      <button class="btn-accent" style="background:linear-gradient(135deg,var(--blue),var(--purple));color:white;" id="gen-meal-btn" onclick="generateMeals()">🥗 Generate Meal Plan</button>
+    </div>
+    <div id="meal-result"></div>
+  </div>`;
+}
+
+async function generateMeals() {
+  const btn=el('gen-meal-btn'); btn.disabled=true; btn.textContent='🥗 Creating...';
+  const diet=el('mDiet').value,cals=el('mCals').value,goal=el('mGoal').value;
+  try {
+    const text=await callClaude('You are a registered dietitian. Return ONLY valid JSON.',
+      `Create a 1-day ${diet} meal plan for ${cals} calories, goal: ${goal}. JSON: {meals:[{type,name,description,calories,protein,carbs,fat,emoji}],totalCalories,totalProtein,tip}`);
+    const p=JSON.parse(text.replace(/```json|```/g,'').trim());
+    el('meal-result').innerHTML=`<div class="fade-in">
+      <div style="display:flex;gap:10px;justify-content:center;margin-bottom:12px;">
+        ${[['Calories',p.totalCalories,'kcal','#FFB347'],['Protein',p.totalProtein,'g','#3DFF7A']].map(([l,v,u,c])=>`
+          <div class="card" style="flex:1;text-align:center;margin-bottom:0;padding:12px;">
+            <div style="font-size:20px;font-weight:900;color:${c};">${v}</div>
+            <div style="font-size:11px;color:var(--muted);">${l} (${u})</div>
+          </div>`).join('')}
+      </div>
+      ${p.meals.map(m=>`
+        <div class="card" style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:22px;">${m.emoji}</span>
+              <div>
+                <div style="font-weight:700;font-size:14px;">${m.name}</div>
+                <div style="font-size:11px;color:var(--muted);">${m.type}</div>
+              </div>
+            </div>
+            <span style="background:rgba(255,179,71,0.15);color:#FFB347;border:1px solid rgba(255,179,71,0.3);border-radius:99px;padding:3px 9px;font-size:11px;font-weight:700;">${m.calories} kcal</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${m.description}</div>
+          <div style="display:flex;gap:6px;">
+            ${[['P',m.protein,'g','#3DFF7A'],['C',m.carbs,'g','#4DAFFF'],['F',m.fat,'g','#FFB347']].map(([l,v,u,c])=>`
+              <div style="background:${c}11;border:1px solid ${c}33;border-radius:6px;padding:3px 8px;font-size:11px;color:${c};">${l}: ${v}${u}</div>`).join('')}
+          </div>
+        </div>`).join('')}
+      ${p.tip?`<div class="card" style="background:var(--accentDim);border-color:rgba(61,255,122,0.2);">
+        <div style="font-size:13px;color:var(--accent);">💡 ${p.tip}</div>
+      </div>`:''}
+    </div>`;
+  } catch {
+    el('meal-result').innerHTML=`<div class="card" style="color:var(--muted);font-size:13px;">Couldn't generate. Please try again.</div>`;
+  }
+  btn.disabled=false; btn.textContent='🥗 Generate Meal Plan';
+}
+
+// ── MOOD ─────────────────────────────────────────────────
+function renderMood() {
+  const MOODS=[{e:'😊',l:'Happy',c:'#3DFF7A'},{e:'😌',l:'Calm',c:'#4DAFFF'},{e:'😤',l:'Stressed',c:'#FFB347'},{e:'😢',l:'Sad',c:'#9B6DFF'},{e:'😴',l:'Tired',c:'#5A7A62'},{e:'🔥',l:'Energized',c:'#FF6B35'}];
+  el('content').innerHTML=`<div class="fade-in pad-bottom">
+    <div class="card">
+      <div class="card-title">How are you feeling?</div>
+      <div class="mood-grid" id="mood-grid">
+        ${MOODS.map(m=>`
+          <button class="mood-btn${S.selectedMood&&S.selectedMood.l===m.l?' selected':''}" onclick="selectMood(${JSON.stringify(m).replace(/"/g,"'")})" style="${S.selectedMood&&S.selectedMood.l===m.l?`border-color:${m.c};background:${m.c}22;`:''}">
+            <div class="mood-emoji">${m.e}</div>
+            <div class="mood-name" style="${S.selectedMood&&S.selectedMood.l===m.l?`color:${m.c};`:''}">${m.l}</div>
+          </button>`).join('')}
+      </div>
+      ${S.selectedMood?`
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <input id="mood-note" placeholder="Add a note (optional)..." style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 13px;color:var(--text);font-size:13px;outline:none;font-family:'Plus Jakarta Sans',sans-serif;" oninput="S.moodNote=this.value"/>
+          <button onclick="logMood()" style="background:var(--accent);border:none;border-radius:10px;padding:0 16px;color:var(--bg);font-weight:800;cursor:pointer;font-size:14px;">Log</button>
+        </div>`:''}
+    </div>
+    <div class="card">
+      <button class="btn-surface" style="width:100%;text-align:center;color:var(--purple);border-color:rgba(155,109,255,0.3);" id="insight-btn" onclick="getMoodInsight()">🧠 Get AI Mood Insight</button>
+      <div id="mood-insight"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Recent Log</div>
+      ${S.moods.slice(0,5).map(m=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+          <span style="font-size:20px;">${m.emoji}</span>
+          <div style="flex:1;">
+            <div style="font-size:13px;font-weight:600;">${m.label}</div>
+            ${m.note?`<div style="font-size:11px;color:var(--muted);">${m.note}</div>`:''}
+          </div>
+          <div style="font-size:11px;color:var(--muted);">${m.time}</div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function selectMood(m) { S.selectedMood=m; S.moodNote=''; renderMood(); }
+
+function logMood() {
+  if(!S.selectedMood) return;
+  S.moods.unshift({emoji:S.selectedMood.e, label:S.selectedMood.l, note:S.moodNote||'', time:'Just now'});
+  S.selectedMood=null; renderMood();
+}
+
+async function getMoodInsight() {
+  const btn=el('insight-btn'); btn.disabled=true; btn.textContent='🧠 Analyzing...';
+  try {
+    const text=await callClaude('You are a mental wellness coach. Give compassionate, brief insights in 2-3 sentences.',
+      `Mood log: ${JSON.stringify(S.moods.slice(0,5))}. Give an empathetic insight and one actionable tip.`);
+    el('mood-insight').innerHTML=`<div class="insight-box" style="background:rgba(155,109,255,0.08);border:1px solid rgba(155,109,255,0.2);">💜 ${text}</div>`;
+  } catch {
+    el('mood-insight').innerHTML=`<div class="insight-box" style="background:var(--accentDim);border:1px solid rgba(61,255,122,0.2);">💚 You're showing great self-awareness by tracking your moods! Notice what activities boost your energy most.</div>`;
+  }
+  btn.disabled=false; btn.textContent='🧠 Get AI Mood Insight';
+}
+
+// ── SLEEP ─────────────────────────────────────────────────
+function renderSleep() {
+  const avg=(S.sleepLog.reduce((a,l)=>a+l.h,0)/S.sleepLog.length).toFixed(1);
+  const avgQ=(S.sleepLog.reduce((a,l)=>a+l.q,0)/S.sleepLog.length).toFixed(1);
+  el('content').innerHTML=`<div class="fade-in pad-bottom">
+    <div class="card">
+      <div style="display:flex;gap:16px;justify-content:center;margin-bottom:16px;">
+        ${ring(+avg,9,80,'#4DAFFF',avg+'h','Avg Sleep')}
+        ${ring(+avgQ,5,80,'#9B6DFF',avgQ+'/5','Avg Quality')}
+      </div>
+      <div class="sleep-bars">
+        ${S.sleepLog.map(d=>`
+          <div class="sleep-bar-wrap">
+            <div class="sleep-bar" style="height:${(d.h/10)*54}px;background:${d.h>=7?'linear-gradient(to top,#3DFF7A,#3DFF7A88)':'linear-gradient(to top,#FFB347,#FFB34788)'};"></div>
+            <div class="sleep-bar-label">${d.d}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Log Tonight's Sleep</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div>
+          <div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Bedtime</div>
+          <input type="time" id="bedtime" value="22:30" class="sel"/>
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Wake Time</div>
+          <input type="time" id="waketime" value="06:30" class="sel"/>
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;">Sleep Quality</div>
+        <div class="stars">
+          ${[1,2,3,4,5].map(n=>`<div class="star${S.sleepQuality>=n?' active':''}" onclick="setSleepQ(${n})">★</div>`).join('')}
+        </div>
+      </div>
+      <button class="btn-accent" style="background:linear-gradient(135deg,var(--blue),var(--purple));color:white;" id="sleep-btn" onclick="logSleep()">😴 Log Sleep + Get AI Tip</button>
+      <div id="sleep-tip"></div>
+    </div>
+  </div>`;
+}
+
+function setSleepQ(n) { S.sleepQuality=n; renderSleep(); }
+
+async function logSleep() {
+  const btn=el('sleep-btn'); btn.disabled=true; btn.textContent='😴 Logging...';
+  const bt=el('bedtime').value, wt=el('waketime').value;
+  const [bh,bm]=bt.split(':').map(Number), [wh,wm]=wt.split(':').map(Number);
+  let mins=(wh*60+wm)-(bh*60+bm); if(mins<0)mins+=1440;
+  const hours=+(mins/60).toFixed(1);
+  const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()];
+  S.sleepLog.unshift({d:'Today',h:hours,q:S.sleepQuality});
+  if(S.sleepLog.length>7) S.sleepLog=S.sleepLog.slice(0,7);
+  try {
+    const text=await callClaude('You are a sleep specialist. Give one specific, actionable tip in 1-2 sentences.',
+      `Sleep: ${hours}h, quality: ${S.sleepQuality}/5, bedtime: ${bt}, wake: ${wt}`);
+    document.getElementById('sleep-tip').innerHTML=`<div class="insight-box" style="background:rgba(77,175,255,0.08);border:1px solid rgba(77,175,255,0.2);">💙 ${text}</div>`;
+  } catch {
+    document.getElementById('sleep-tip').innerHTML=`<div class="insight-box" style="background:rgba(77,175,255,0.08);border:1px solid rgba(77,175,255,0.2);">💙 Try to go to bed at the same time each night to strengthen your circadian rhythm.</div>`;
+  }
+  btn.disabled=false; btn.textContent='😴 Log Sleep + Get AI Tip';
+}
+
+// ── PROGRESS ──────────────────────────────────────────────
+function renderProgress() {
+  const metrics=[
+    {label:'Weight',val:'175',unit:'lbs',change:'-3 lbs',color:'#3DFF7A',spark:[178,177,176.5,176,175.8,175.2,175],trend:'↓'},
+    {label:'Body Fat',val:'18',unit:'%',change:'-1.2%',color:'#FFB347',spark:[19.5,19.2,19,18.8,18.5,18.2,18],trend:'↓'},
+    {label:'Muscle',val:'142',unit:'lbs',change:'+2.4 lbs',color:'#4DAFFF',spark:[139,139.5,140,141,141.5,141.8,142],trend:'↑'},
+    {label:'Steps/Day',val:'8.4k',unit:'',change:'+1.2k',color:'#9B6DFF',spark:[6.5,8.2,7.1,9.4,8.8,8.1,8.4],trend:'↑'},
+  ];
+  const achievements=[
+    {icon:'🔥',label:'7-Day Streak',earned:true},{icon:'💪',label:'10 Workouts',earned:true},
+    {icon:'🥗',label:'Meal Logger',earned:true},{icon:'😴',label:'Sleep 8h',earned:false},
+    {icon:'🏃',label:'10k Steps',earned:false},{icon:'⚡',label:'30 Workouts',earned:false},
+  ];
+  el('content').innerHTML=`<div class="fade-in pad-bottom">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+      ${metrics.map(m=>`
+        <div class="metric-card">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">${m.label}</div>
+          <div class="metric-val" style="color:${m.color};">${m.val}<span style="font-size:12px;font-weight:400;color:var(--muted);">${m.unit}</span></div>
+          <div class="metric-change" style="color:${m.trend==='↓'?'#3DFF7A':'#4DAFFF'};">${m.trend} ${m.change}</div>
+          <div style="margin-top:8px;">${sparkline(m.spark,m.color)}</div>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title">Achievements</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        ${achievements.map(a=>`
+          <div class="achievement${a.earned?' earned':''}" style="${a.earned?'opacity:1':'opacity:0.4'}">
+            <span style="font-size:17px;">${a.icon}</span>
+            <span style="font-size:12px;font-weight:600;">${a.label}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── COMMUNITY ─────────────────────────────────────────────
+function renderCommunity() {
+  const challenges=[
+    {title:'30-Day Plank Challenge',participants:1284,days:30,progress:12,emoji:'🏆',color:'#3DFF7A'},
+    {title:'10k Steps Daily',participants:3420,days:7,progress:5,emoji:'🚶',color:'#4DAFFF'},
+    {title:'No Sugar Week',participants:892,days:7,progress:3,emoji:'🍎',color:'#FFB347'},
+  ];
+  const feed=[
+    {user:'Alex M.',a:'A',c:'#3DFF7A',action:'completed a 45-min HIIT workout 🔥',time:'2m ago',likes:12},
+    {user:'Sarah K.',a:'S',c:'#9B6DFF',action:'hit 10,000 steps today! 🚶‍♀️',time:'15m ago',likes:24},
+    {user:'Jordan T.',a:'J',c:'#4DAFFF',action:'logged a healthy meal 🥗',time:'32m ago',likes:8},
+    {user:'Maya R.',a:'M',c:'#FFB347',action:'joined the 30-Day Plank Challenge 💪',time:'1h ago',likes:16},
+  ];
+  el('content').innerHTML=`<div class="fade-in pad-bottom">
+    <div class="card">
+      <div class="card-title">Active Challenges</div>
+      ${challenges.map(c=>`
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:18px;">${c.emoji}</span>
+              <div>
+                <div style="font-weight:700;font-size:13px;">${c.title}</div>
+                <div style="font-size:11px;color:var(--muted);">${c.participants.toLocaleString()} participants</div>
+              </div>
+            </div>
+            <div style="font-size:12px;color:${c.color};">Day ${c.progress}/${c.days}</div>
+          </div>
+          <div class="challenge-bar"><div class="challenge-fill" style="width:${(c.progress/c.days)*100}%;background:${c.color};"></div></div>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title">Community Feed</div>
+      ${feed.map(f=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+          <div style="width:32px;height:32px;border-radius:50%;background:${f.c}22;border:2px solid ${f.c}66;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:${f.c};flex-shrink:0;">${f.a}</div>
+          <div style="flex:1;">
+            <div style="font-size:13px;"><span style="font-weight:700;">${f.user}</span> ${f.action}</div>
+            <div style="font-size:11px;color:var(--muted);">${f.time}</div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);">❤️ ${f.likes}</div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ── COACH ─────────────────────────────────────────────────
+function renderCoach() {
+  const QUICK=['Give me today\'s workout 💪','What should I eat? 🥗','Help me sleep better 😴','I\'m stressed 🧘'];
+  el('content').innerHTML=`<div class="fade-in" style="display:flex;flex-direction:column;height:calc(100vh - 170px);">
+    <div id="chat-messages">
+      ${S.chat.map(m=>chatBubble(m)).join('')}
+    </div>
+    <div class="quick-prompts" style="margin-top:8px;">
+      ${QUICK.map(q=>`<button class="btn-surface" onclick="sendChat('${q.replace(/'/g,"\\'")}')" style="font-size:11.5px;">${q}</button>`).join('')}
+    </div>
+    <div class="chat-input-row">
+      <div class="chat-input-wrap">
+        <input class="chat-input" id="chat-inp" placeholder="Ask Vita anything..." onkeydown="if(event.key==='Enter')sendChat()"/>
+        <button class="voice-btn" id="voice-btn" onclick="toggleVoice()" title="Voice input">🎙️</button>
+      </div>
+      <button class="send-btn" id="send-btn" onclick="sendChat()">↑</button>
+    </div>
+  </div>`;
+  scrollChat();
+}
+
+function chatBubble(m) {
+  if(m.role==='assistant') return `<div class="msg"><div class="msg-bot-avatar">🤖</div><div class="msg-bubble bot">${m.content}</div></div>`;
+  return `<div class="msg user"><div class="msg-bubble user">${m.content}</div></div>`;
+}
+
+function scrollChat() {
+  const cm=el('chat-messages');
+  if(cm) cm.scrollTop=cm.scrollHeight;
+}
+
+async function sendChat(text) {
+  const inp=el('chat-inp');
+  const msg=(text||inp?.value||'').trim();
+  if(!msg) return;
+  if(inp) inp.value='';
+  S.chat.push({role:'user',content:msg});
+  const cm=el('chat-messages');
+  if(!cm) return;
+  cm.innerHTML=S.chat.map(m=>chatBubble(m)).join('');
+  // Typing
+  cm.innerHTML+=`<div class="msg" id="typing-msg"><div class="msg-bot-avatar">🤖</div><div class="msg-bubble bot"><div class="typing-dots"><span></span><span></span><span></span></div></div></div>`;
+  scrollChat();
+  const system=`You are Vita, an expert AI wellness coach in VitaCore app. User: ${JSON.stringify(S.user)}. Be warm, motivating, specific. 2-4 sentences max unless giving a plan. Help with workouts, nutrition, sleep, mental wellness, progress.`;
+  try {
+    const reply=await callClaude(system, S.chat.map(m=>({role:m.role,content:m.content})));
+    S.chat.push({role:'assistant',content:reply});
+  } catch {
+    S.chat.push({role:'assistant',content:'Connection issue — please try again! 🔄'});
+  }
+  cm.innerHTML=S.chat.map(m=>chatBubble(m)).join('');
+  scrollChat();
+}
+
+function toggleVoice() {
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert('Voice not supported in this browser');return;}
+  const rec=new SR();
+  const btn=el('voice-btn');
+  rec.onstart=()=>{btn.textContent='🔴';btn.style.color='#FF5A5A';};
+  rec.onresult=e=>{el('chat-inp').value=e.results[0][0].transcript;};
+  rec.onend=()=>{btn.textContent='🎙️';btn.style.color='';};
+  rec.start();
+}
+</script>
+</body>
+</html>
