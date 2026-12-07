@@ -127,8 +127,3 @@ This project is licensed under the MIT License.
 
 ---
 
-<div align="center">
-  Built with ❤️ using <a href="https://www.anthropic.com">Claude AI</a> · Designed for mobile · Zero dependencies
-  <br><br>
-  <i>Your all-in-one wellness companion, right in your browser.</i>
-</div>
