@@ -218,18 +218,47 @@ const TABS = [
 const TAB_LABELS = {home:'Dashboard',workout:'AI Workout',meals:'Meal Planner',mood:'Mood Tracker',sleep:'Sleep Tracker',progress:'My Progress',community:'Community',coach:'Vita AI Coach'};
 
 // ── API call ─────────────────────────────────────────────
-async function callClaude(system, userMsg, maxTokens=1000) {
-  const msgs = typeof userMsg === 'string' ? [{role:'user',content:userMsg}] : userMsg;
-  const r = await fetch('https://api.anthropic.com/v1/messages',{
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:maxTokens,system,messages:msgs})
+// This page has no server, so each person uses their own key. It stays in this tab and is only sent to Anthropic.
+let apiKey = '';
+
+function askForKey() {
+  return new Promise((resolve,reject)=>{
+    const box=document.createElement('form');
+    box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;';
+    box.innerHTML=`<div class="card" style="max-width:360px;width:100%;margin:0;">
+      <div class="card-title">Connect Claude</div>
+      <label for="key-inp" style="display:block;font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:10px;">This prototype needs your own Anthropic API key. It is kept in this tab only and forgotten when you close it.</label>
+      <input class="ob-input" id="key-inp" type="password" autocomplete="off" required/>
+      <button class="btn-accent" type="submit">Use this key</button>
+      <button class="btn-surface" type="button" style="width:100%;margin-top:8px;text-align:center;">Cancel</button>
+    </div>`;
+    const close=()=>box.remove();
+    box.onsubmit=e=>{e.preventDefault();apiKey=box.querySelector('input').value.trim();close();resolve();};
+    box.querySelector('[type=button]').onclick=()=>{close();reject(new Error('An API key is needed for AI features.'));};
+    document.body.append(box);
+    box.querySelector('input').focus();
   });
+}
+
+async function callClaude(system, userMsg, maxTokens=1000) {
+  if(!apiKey) await askForKey();
+  let msgs = typeof userMsg === 'string' ? [{role:'user',content:userMsg}] : userMsg;
+  msgs = msgs.slice(msgs.findIndex(m=>m.role==='user')); // the greeting is ours, not part of the conversation
+  const r = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-5-6',max_tokens:maxTokens,system:system+' You are not a clinician. For symptoms, injuries, disordered eating or distress, tell the user to see a professional.',messages:msgs})
+  });
+  if(r.status===401) apiKey='';
+  if(!r.ok) throw new Error(r.status===401?'That API key was not accepted.':`Claude could not answer (${r.status}).`);
   const d = await r.json();
   return d.content?.[0]?.text || '';
 }
 
 // ── Helpers ───────────────────────────────────────────────
 const el = id => document.getElementById(id);
+const esc = text => String(text).replace(/[&<>"']/g, c=>`&#${c.charCodeAt(0)};`);
+const SAMPLE = '<div style="font-size:12px;color:var(--orange,#FFB347);text-align:center;margin-bottom:10px;">Sample data, to show the design</div>';
 const colors = ['#3DFF7A','#9B6DFF','#4DAFFF','#FFB347','#FF5A5A'];
 const userColor = () => colors[(S.user.name||'U').charCodeAt(0) % colors.length];
 
@@ -391,7 +420,7 @@ function renderHome() {
   const hour=new Date().getHours();
   const greet=hour<12?'Morning':hour<17?'Afternoon':'Evening';
   const today=new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
-  el('content').innerHTML=`<div class="fade-in pad-bottom">
+  el('content').innerHTML=`<div class="fade-in pad-bottom">${SAMPLE}
     <div class="card" style="background:linear-gradient(135deg,var(--accentDim),var(--card));border-color:rgba(61,255,122,0.2);">
       <div style="font-size:11px;color:var(--muted);">${today}</div>
       <div style="font-family:'Fraunces',serif;font-size:22px;font-weight:800;color:var(--text);margin:4px 0;line-height:1.2;letter-spacing:-0.3px;">Good ${greet}, ${name}! 👋</div>
@@ -419,7 +448,7 @@ function renderHome() {
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
         <span style="font-size:20px;">🤖</span>
         <div style="font-size:13px;font-weight:700;">Vita AI Coach</div>
-        <div style="margin-left:auto;font-size:10px;background:rgba(155,109,255,0.15);color:#9B6DFF;border-radius:99px;padding:2px 8px;font-weight:700;">LIVE</div>
+        <div style="margin-left:auto;font-size:10px;background:rgba(155,109,255,0.15);color:#9B6DFF;border-radius:99px;padding:2px 8px;font-weight:700;">EXAMPLE</div>
       </div>
       <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:10px;">"Great progress this week! Your sleep has improved by 18%. Try a 20-min evening walk to boost your streak."</div>
       <button class="btn-surface" onclick="setTab('coach')" style="width:100%;text-align:center;">Chat with Vita →</button>
@@ -678,7 +707,7 @@ function renderProgress() {
     {icon:'🥗',label:'Meal Logger',earned:true},{icon:'😴',label:'Sleep 8h',earned:false},
     {icon:'🏃',label:'10k Steps',earned:false},{icon:'⚡',label:'30 Workouts',earned:false},
   ];
-  el('content').innerHTML=`<div class="fade-in pad-bottom">
+  el('content').innerHTML=`<div class="fade-in pad-bottom">${SAMPLE}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
       ${metrics.map(m=>`
         <div class="metric-card">
@@ -714,7 +743,7 @@ function renderCommunity() {
     {user:'Jordan T.',a:'J',c:'#4DAFFF',action:'logged a healthy meal 🥗',time:'32m ago',likes:8},
     {user:'Maya R.',a:'M',c:'#FFB347',action:'joined the 30-Day Plank Challenge 💪',time:'1h ago',likes:16},
   ];
-  el('content').innerHTML=`<div class="fade-in pad-bottom">
+  el('content').innerHTML=`<div class="fade-in pad-bottom">${SAMPLE}
     <div class="card">
       <div class="card-title">Active Challenges</div>
       ${challenges.map(c=>`
@@ -769,8 +798,8 @@ function renderCoach() {
 }
 
 function chatBubble(m) {
-  if(m.role==='assistant') return `<div class="msg"><div class="msg-bot-avatar">🤖</div><div class="msg-bubble bot">${m.content}</div></div>`;
-  return `<div class="msg user"><div class="msg-bubble user">${m.content}</div></div>`;
+  if(m.role==='assistant') return `<div class="msg"><div class="msg-bot-avatar">🤖</div><div class="msg-bubble bot">${esc(m.content)}</div></div>`;
+  return `<div class="msg user"><div class="msg-bubble user">${esc(m.content)}</div></div>`;
 }
 
 function scrollChat() {
@@ -794,8 +823,11 @@ async function sendChat(text) {
   try {
     const reply=await callClaude(system, S.chat.map(m=>({role:m.role,content:m.content})));
     S.chat.push({role:'assistant',content:reply});
-  } catch {
-    S.chat.push({role:'assistant',content:'Connection issue — please try again! 🔄'});
+  } catch(e) {
+    S.chat.pop();
+    cm.innerHTML=S.chat.map(m=>chatBubble(m)).join('')+chatBubble({role:'user',content:msg})+chatBubble({role:'assistant',content:e.message});
+    scrollChat();
+    return;
   }
   cm.innerHTML=S.chat.map(m=>chatBubble(m)).join('');
   scrollChat();
